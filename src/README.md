@@ -30,6 +30,16 @@ cd /workplace/src
 ```
 
 ## How to use
+### Lean client timeout regression tests
+From this directory, run:
+```bash
+python -m unittest -v test_lean_client
+```
+These tests use a small Python subprocess; Lean and model API credentials are
+not required. A response timeout kills and reaps the stalled REPL to unblock
+its reader thread. The timed-out client cannot be reused; create a new
+`LeanClient` before sending another request.
+
 ### Conjecturing-Proving Loop
 ```bash
 uv run python cmd_loop.py --seed_file notions/SemiOpen.lean --save_dir results/with_stats/4ogen
