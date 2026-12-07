@@ -39,13 +39,16 @@ class LeanClient:
                 logger.error(f"Lean process has terminated: input: {s}, output: {output}")
                 raise Exception("Lean process has terminated")
             
-            try:
-                with concurrent.futures.ThreadPoolExecutor() as executor:
-                    future = executor.submit(self.proc.stdout.readline)
+            with concurrent.futures.ThreadPoolExecutor() as executor:
+                future = executor.submit(self.proc.stdout.readline)
+                try:
                     output += future.result(timeout=timeout)
-            except concurrent.futures.TimeoutError:
-                logger.error(f"Timeout waiting for response to command: {s}")
-                raise Exception("Timeout waiting for response to command")
+                except concurrent.futures.TimeoutError as error:
+                    # Unblock readline before executor shutdown waits for its thread.
+                    self.proc.kill()
+                    self.proc.wait()
+                    logger.error(f"Timeout waiting for response to command: {s}")
+                    raise Exception("Timeout waiting for response to command") from error
             
             try:
                 data = json.loads(output)
